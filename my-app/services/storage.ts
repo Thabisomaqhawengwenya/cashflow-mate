@@ -71,6 +71,9 @@ const STORAGE_KEY_TX = '@cashflow_mate_tx_v1';
 const STORAGE_KEY_DEBTS = '@cashflow_mate_debts_v1';
 const STORAGE_KEY_BIZ = '@cashflow_mate_biz_v1';
 const STORAGE_KEY_GEMINI_KEY = '@cashflow_mate_gemini_key_v1';
+const STORAGE_KEY_OPENROUTER_KEY = '@cashflow_mate_openrouter_key_v1';
+const STORAGE_KEY_AI_PROVIDER = '@cashflow_mate_ai_provider_v1';
+const STORAGE_KEY_OPENROUTER_AGENT = '@cashflow_mate_openrouter_agent_v1';
 
 export interface FinancialSummary {
   period: ReportPeriod;
@@ -426,6 +429,10 @@ export class MobileStorageService {
       await AsyncStorage.removeItem(STORAGE_KEY_DEBTS);
       await AsyncStorage.removeItem(STORAGE_KEY_GEMINI_KEY);
       await SecureVault.removeSecret(STORAGE_KEY_GEMINI_KEY);
+      await AsyncStorage.removeItem(STORAGE_KEY_OPENROUTER_KEY);
+      await SecureVault.removeSecret(STORAGE_KEY_OPENROUTER_KEY);
+      await AsyncStorage.removeItem(STORAGE_KEY_AI_PROVIDER);
+      await AsyncStorage.removeItem(STORAGE_KEY_OPENROUTER_AGENT);
 
       const allKeys = await AsyncStorage.getAllKeys();
       const cashflowKeys = allKeys.filter(
@@ -571,6 +578,52 @@ export class MobileStorageService {
 
   static async clearGeminiApiKey(): Promise<void> {
     await SecureVault.removeSecret(STORAGE_KEY_GEMINI_KEY);
+  }
+
+  static async getOpenRouterApiKey(): Promise<string> {
+    try {
+      const key = await SecureVault.getSecret(STORAGE_KEY_OPENROUTER_KEY);
+      return (key || (process.env as any).EXPO_PUBLIC_OPENROUTER_API_KEY || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  static async setOpenRouterApiKey(key: string): Promise<void> {
+    await SecureVault.setSecret(STORAGE_KEY_OPENROUTER_KEY, key.trim());
+  }
+
+  static async clearOpenRouterApiKey(): Promise<void> {
+    await SecureVault.removeSecret(STORAGE_KEY_OPENROUTER_KEY);
+  }
+
+  static async getAiProvider(): Promise<'openrouter' | 'gemini'> {
+    try {
+      const provider = await AsyncStorage.getItem(STORAGE_KEY_AI_PROVIDER);
+      if (provider === 'gemini' || provider === 'openrouter') return provider;
+      const openRouterKey = await this.getOpenRouterApiKey();
+      if (openRouterKey) return 'openrouter';
+      return 'gemini';
+    } catch {
+      return 'openrouter';
+    }
+  }
+
+  static async setAiProvider(provider: 'openrouter' | 'gemini'): Promise<void> {
+    await AsyncStorage.setItem(STORAGE_KEY_AI_PROVIDER, provider);
+  }
+
+  static async getSelectedOpenRouterAgent(): Promise<string> {
+    try {
+      const agent = await AsyncStorage.getItem(STORAGE_KEY_OPENROUTER_AGENT);
+      return agent || 'till_auditor';
+    } catch {
+      return 'till_auditor';
+    }
+  }
+
+  static async setSelectedOpenRouterAgent(agentId: string): Promise<void> {
+    await AsyncStorage.setItem(STORAGE_KEY_OPENROUTER_AGENT, agentId);
   }
 }
 

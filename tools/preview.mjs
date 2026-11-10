@@ -68,6 +68,14 @@ const server = http.createServer((req, res) => {
   const indexPath = path.join(DIST_DIR, 'index.html');
   let html = fs.readFileSync(indexPath, 'utf-8');
 
+  // Dynamically resolve OpenRouter key from untracked .env file for local preview
+  let envOpenRouterKey = process.env.EXPO_PUBLIC_OPENROUTER_API_KEY || '';
+  if (!envOpenRouterKey && fs.existsSync('my-app/.env')) {
+    const envContent = fs.readFileSync('my-app/.env', 'utf-8');
+    const match = envContent.match(/EXPO_PUBLIC_OPENROUTER_API_KEY=([^\r\n]+)/);
+    if (match) envOpenRouterKey = match[1].trim();
+  }
+
   // Inject automatic demo session initializer for seamless preview & screenshot capture
   const sessionSeedScript = `
     <script>
@@ -76,6 +84,13 @@ const server = http.createServer((req, res) => {
           // Always dismiss cookie banner in preview
           localStorage.setItem('@cashflow_cookie_storage_consent_v1', 'accepted');
           localStorage.setItem('@cashflow_cookie_consent_v1', 'true');
+
+          // Seed OpenRouter Multi-Agent AI configuration if key is present locally
+          if (${JSON.stringify(envOpenRouterKey)}) {
+            localStorage.setItem('@cashflow_mate_openrouter_key_v1', ${JSON.stringify(envOpenRouterKey)});
+            localStorage.setItem('@cashflow_mate_ai_provider_v1', 'openrouter');
+            localStorage.setItem('@cashflow_mate_openrouter_agent_v1', 'till_auditor');
+          }
 
           var sessionKey = '@cashflow_user_session_v2';
           var txKey = '@cashflow_mate_tx_v1';
