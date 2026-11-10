@@ -40,4 +40,16 @@ describe('Mobile Zimbabwe SMS Parser Engine', () => {
     expect(result.provider).toBe('innbucks');
     expect(result.amount).toBe(25.0);
   });
+
+  it('parses OneMoney customer transfer (USD)', () => {
+    const raw =
+      'OneMoney: Txn Id 981244. You have received USD 20.00 from Kuda Sibanda (0712345678). New Balance: USD 45.00 on 26/10/2026.';
+    const result = parseZimbabweSms(raw);
+
+    expect(result.isValid).toBe(true);
+    expect(result.provider).toBe('onemoney');
+    expect(result.amount).toBe(20.0);
+    expect(result.counterparty).toContain('Kuda Sibanda');
+    expect(result.reference).toBe('981244');
+  });
 });

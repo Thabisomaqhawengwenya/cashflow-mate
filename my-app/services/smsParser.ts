@@ -2,7 +2,7 @@ import { CurrencyCode, roundMoney } from './storage';
 
 export interface ParsedSmsResult {
   isValid: boolean;
-  provider: 'ecocash' | 'innbucks' | 'bank' | 'generic';
+  provider: 'ecocash' | 'innbucks' | 'onemoney' | 'bank' | 'generic';
   direction: 'inflow' | 'outflow';
   amount: number;
   currency: CurrencyCode;
@@ -202,6 +202,51 @@ export function parseZimbabweSms(rawText: string): ParsedSmsResult {
       suggestedType: type,
       rawText,
       error: amount > 0 ? undefined : 'Could not extract valid amount from InnBucks SMS.',
+    };
+  }
+
+  // 3. OneMoney Parser (NetOne)
+  // Example: OneMoney: Txn Id 981244. You have received USD 20.00 from Kuda Sibanda (0712345678). New Balance: USD 45.00 on 26/10/2026.
+  if (/onemoney|one\s*money/i.test(clean)) {
+    const isReceived = /received|cash\s*in/i.test(clean);
+    const direction: 'inflow' | 'outflow' = isReceived ? 'inflow' : 'outflow';
+
+    const amtMatch = clean.match(/(?:USD|ZiG|ZWG|US\$|\$)\s*([\d,]+\.?\d*)/i);
+    const amount = amtMatch ? roundMoney(parseFloat(amtMatch[1].replace(/,/g, ''))) : 0;
+
+    let counterparty = 'OneMoney Customer';
+    const counterMatch = clean.match(/(?:from|to)\s+([A-Za-z0-9\s&]+?)(?=\s*(?:\(|\s+successful|\s+Ref|\s+Txn|\.|$))/i);
+    if (counterMatch && counterMatch[1].trim()) {
+      counterparty = counterMatch[1].trim();
+    }
+
+    let reference = '';
+    const refMatch = clean.match(/(?:Txn\s*Id|Ref(?:erence)?)[:\s]+([A-Za-z0-9\.\-_]+)/i);
+    if (refMatch) {
+      reference = refMatch[1].replace(/[\.,;]+$/, '').trim();
+    }
+
+    let date = normalizeDate();
+    const dateMatch = clean.match(/\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2})\b/);
+    if (dateMatch) {
+      date = normalizeDate(dateMatch[1]);
+    }
+
+    const { category, type } = inferCategoryAndType(direction, counterparty, clean);
+
+    return {
+      isValid: amount > 0,
+      provider: 'onemoney',
+      direction,
+      amount,
+      currency,
+      counterparty,
+      reference,
+      date,
+      suggestedCategory: category,
+      suggestedType: type,
+      rawText,
+      error: amount > 0 ? undefined : 'Could not extract valid amount from OneMoney SMS.',
     };
   }
 

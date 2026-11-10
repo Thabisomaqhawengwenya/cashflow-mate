@@ -71,6 +71,21 @@ describe('Zimbabwe SMS Parser Engine', () => {
     expect(result.reference).toBe('IB-883921');
   });
 
+  it('parses OneMoney (NetOne) customer transfer (USD)', () => {
+    const raw =
+      'OneMoney: Txn Id 981244. You have received USD 20.00 from Kuda Sibanda (0712345678). New Balance: USD 45.00 on 26/10/2026.';
+    const result = parseZimbabweSms(raw);
+
+    expect(result.isValid).toBe(true);
+    expect(result.provider).toBe('onemoney');
+    expect(result.direction).toBe('inflow');
+    expect(result.amount).toBe(20.0);
+    expect(result.currency).toBe('USD');
+    expect(result.counterparty).toContain('Kuda Sibanda');
+    expect(result.reference).toBe('981244');
+    expect(result.suggestedCategory).toBe('sales_goods');
+  });
+
   it('parses CABS commercial bank POS settlement alert', () => {
     const raw =
       'CABS Alert: Cr USD 120.00 from POS Settlement on 26-OCT-2026. Avail Bal: USD 340.00. Ref: CBZ-99120';

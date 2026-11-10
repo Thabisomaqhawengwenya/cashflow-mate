@@ -95,6 +95,40 @@ export const InnBucksLogo: React.FC<LogoProps> = ({ size = 32, style }) => {
 };
 
 /**
+ * Official OneMoney Brand Logo (NetOne) (Vector SVG)
+ * Signature Orange Squircle with OneMoney Crest
+ */
+export const OneMoneyLogo: React.FC<LogoProps> = ({ size = 32, style }) => {
+  const radius = Math.max(4, Math.round(size * 0.26));
+  return (
+    <View style={[styles.container, { width: size, height: size }, style]}>
+      <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+        <Rect width="48" height="48" rx={radius} fill="#FF6B00" />
+        <Circle cx="24" cy="22" r="12" fill="#FFFFFF" />
+        <Path
+          d="M24 14V30M20 18L24 14"
+          stroke="#FF6B00"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <SvgText
+          x="24"
+          y="42"
+          textAnchor="middle"
+          fontSize="7"
+          fontWeight="900"
+          fill="#FFFFFF"
+          letterSpacing="0.4"
+        >
+          ONEMONEY
+        </SvgText>
+      </Svg>
+    </View>
+  );
+};
+
+/**
  * Official CSV Statement Logo (Permanent Bundled Asset)
  */
 export const CsvLogo: React.FC<LogoProps> = ({ size = 32, style }) => {
@@ -262,6 +296,9 @@ export const CompanyBrandLogo: React.FC<{
   }
   if (norm.includes('innbucks') || norm.includes('simbisa') || norm.includes('chicken inn') || norm.includes('pizza inn')) {
     return <InnBucksLogo size={size} style={style} />;
+  }
+  if (norm.includes('onemoney') || norm.includes('netone') || norm.includes('one money')) {
+    return <OneMoneyLogo size={size} style={style} />;
   }
   if (norm.includes('csv') || norm.includes('spreadsheet')) {
     return <CsvLogo size={size} style={style} />;
